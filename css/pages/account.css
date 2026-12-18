@@ -448,3 +448,92 @@
 .page-account .signin-method > .account-btn {
     align-self: flex-start;
 }
+
+/* ---------- Review → Creators ---------- */
+
+.page-account .creator-filters label:first-child {
+    flex: 1 1 18rem;
+}
+.page-account .creator-filters .account-check--inline {
+    align-self: flex-end;
+    padding-bottom: 0.75rem;
+}
+.page-account .creator-levels {
+    display: flex;
+    flex-direction: column;
+}
+.page-account .creator-level {
+    display: grid;
+    grid-template-columns: minmax(12rem, 1fr) 2fr;
+    gap: 0.5rem 1.5rem;
+    align-items: center;
+    padding: 0.85rem 0;
+}
+.page-account .creator-level + .creator-level {
+    border-top: 1px solid var(--line);
+}
+.page-account .creator-level__name {
+    font-weight: 600;
+}
+.page-account .creator-level__chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+}
+.page-account .creator-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.35rem 0.45rem 0.35rem 0.7rem;
+    border-radius: 999px;
+    border: 1px solid var(--accent);
+    background: var(--accent-soft);
+    color: var(--ink);
+    font: inherit;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color var(--fast) var(--ease), border-color var(--fast) var(--ease),
+        color var(--fast) var(--ease), opacity var(--fast) var(--ease);
+}
+.page-account .creator-chip:hover {
+    border-color: var(--accent-strong);
+}
+.page-account .creator-chip:disabled {
+    cursor: wait;
+    opacity: 0.6;
+}
+.page-account .creator-chip__dot {
+    width: 0.55rem;
+    height: 0.55rem;
+    border-radius: 50%;
+    background: var(--accent);
+}
+.page-account .creator-chip__state {
+    font-size: 12px;
+    font-weight: 700;
+    padding: 0.1rem 0.45rem;
+    border-radius: 999px;
+    background: var(--accent-fill);
+    color: var(--on-accent);
+}
+/* Turned off: greyed out and struck through */
+.page-account .creator-chip.off {
+    border-color: var(--line);
+    background: transparent;
+    color: var(--muted);
+    text-decoration: line-through;
+}
+.page-account .creator-chip.off .creator-chip__dot {
+    background: var(--line);
+}
+.page-account .creator-chip.off .creator-chip__state {
+    background: var(--surface-2);
+    color: var(--muted);
+    text-decoration: none;
+}
+@media screen and (max-width: 900px) {
+    .page-account .creator-level {
+        grid-template-columns: 1fr;
+    }
+}

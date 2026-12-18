@@ -1,5 +1,5 @@
 import { store } from '../main.js';
-import { fetchList } from '../content.js';
+import { fetchList, fetchCreatorExclusions } from '../content.js';
 import { session, api } from '../auth.js';
 import { getYoutubeIdFromUrl } from '../util.js';
 import Spinner from '../components/Spinner.js';
@@ -31,6 +31,7 @@ export default {
                         <button class="tab type-label-lg" :class="{ selected: tab === 'pending' }" @click="tab = 'pending'">Pending ({{ pending.length }})</button>
                         <button class="tab type-label-lg" :class="{ selected: tab === 'claims' }" @click="tab = 'claims'">Names ({{ claims.length + renames.length }})</button>
                         <button class="tab type-label-lg" :class="{ selected: tab === 'recent' }" @click="tab = 'recent'">Recently reviewed</button>
+                        <button class="tab type-label-lg" :class="{ selected: tab === 'creators' }" @click="tab = 'creators'">Creators</button>
                     </div>
 
                     <template v-if="tab === 'pending'">
@@ -82,6 +83,47 @@ export default {
                         </section>
                     </template>
 
+                    <template v-if="tab === 'creators'">
+                        <section class="account-card">
+                            <h2>Creator leaderboard</h2>
+                            <p>Turn a creator off to stop that level counting for them on the Creators leaderboard. The level page still lists them as a creator. Changes show on the leaderboard within a minute.</p>
+                            <div class="account-row creator-filters">
+                                <label>
+                                    <span class="type-label-md">Find a level or creator</span>
+                                    <input v-model="creatorSearch" type="search" placeholder="e.g. Flamewall or Cesium" />
+                                </label>
+                                <label class="account-check account-check--inline">
+                                    <input type="checkbox" v-model="onlyOff" />
+                                    <span>Only levels with someone turned off ({{ offCount }})</span>
+                                </label>
+                            </div>
+                        </section>
+                        <section class="account-card">
+                            <ul class="creator-levels">
+                                <li v-for="l in creatorLevels" :key="l.path" class="creator-level">
+                                    <p class="creator-level__name"><span class="muted">#{{ l.rank }}</span> {{ l.name }}</p>
+                                    <div class="creator-level__chips">
+                                        <button
+                                            v-for="c in l.creators"
+                                            :key="c"
+                                            class="creator-chip"
+                                            :class="{ off: isOff(l.path, c) }"
+                                            :aria-pressed="!isOff(l.path, c)"
+                                            :disabled="creatorBusy === l.path + ':' + c.toLowerCase()"
+                                            :title="isOff(l.path, c) ? 'Not counted. Click to count this level for ' + c : 'Counted. Click to stop counting this level for ' + c"
+                                            @click="toggleCreator(l, c)"
+                                        >
+                                            <span class="creator-chip__dot" aria-hidden="true"></span>
+                                            {{ c }}
+                                            <span class="creator-chip__state">{{ isOff(l.path, c) ? 'Off' : 'On' }}</span>
+                                        </button>
+                                    </div>
+                                </li>
+                                <li v-if="!creatorLevels.length" class="muted">No levels match.</li>
+                            </ul>
+                        </section>
+                    </template>
+
                     <template v-if="tab === 'recent'">
                         <section class="account-card">
                             <table class="account-table">
@@ -115,7 +157,29 @@ export default {
         recent: [],
         reasons: {},
         levels: {},
+        creatorsOff: new Set(), // "levelpath:creatorname" pairs that don't count
+        creatorSearch: '',
+        onlyOff: false,
+        creatorBusy: '',
     }),
+    computed: {
+        creatorLevels() {
+            const q = this.creatorSearch.trim().toLowerCase();
+            return Object.values(this.levels)
+                .sort((a, b) => a.rank - b.rank)
+                .map((l) => ({
+                    path: l.path,
+                    rank: l.rank,
+                    name: l.name,
+                    creators: l.creators && l.creators.length ? l.creators : [l.author],
+                }))
+                .filter((l) => !q || l.name.toLowerCase().includes(q) || l.creators.some((c) => c.toLowerCase().includes(q)))
+                .filter((l) => !this.onlyOff || l.creators.some((c) => this.isOff(l.path, c)));
+        },
+        offCount() {
+            return this.creatorsOff.size;
+        },
+    },
     watch: {
         'session.user': {
             handler(user) {
@@ -138,8 +202,9 @@ export default {
         async load() {
             this.loading = true;
             try {
-                const [data, list] = await Promise.all([api('/api/review'), fetchList()]);
+                const [data, list, off] = await Promise.all([api('/api/review'), fetchList(), fetchCreatorExclusions()]);
                 Object.assign(this, data);
+                this.creatorsOff = off;
                 const levels = {};
                 (list || []).forEach(([level], i) => {
                     if (level) levels[level.path] = { ...level, rank: i + 1 };
@@ -149,6 +214,31 @@ export default {
                 this.error = e.message;
             }
             this.loading = false;
+        },
+        isOff(path, creator) {
+            return this.creatorsOff.has(`${path}:${String(creator).toLowerCase()}`);
+        },
+        async toggleCreator(level, creator) {
+            const key = `${level.path}:${creator.toLowerCase()}`;
+            const counted = this.isOff(level.path, creator); // currently off → turn on
+            // Update straight away, undo if the server says no.
+            const next = new Set(this.creatorsOff);
+            counted ? next.delete(key) : next.add(key);
+            this.creatorsOff = next;
+            this.creatorBusy = key;
+            this.error = '';
+            try {
+                await api('/api/review/creators', {
+                    method: 'POST',
+                    body: { level: level.path, creator, counted },
+                });
+            } catch (e) {
+                const undo = new Set(this.creatorsOff);
+                counted ? undo.add(key) : undo.delete(key);
+                this.creatorsOff = undo;
+                this.error = e.message;
+            }
+            this.creatorBusy = '';
         },
         levelLabel(path) {
             const l = this.levels[path];

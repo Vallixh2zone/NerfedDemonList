@@ -1,10 +1,12 @@
 import { fetchLeaderboard } from '../content.js';
 import { localize, flagUrl, countryName } from '../util.js';
 import Spinner from '../components/Spinner.js';
+import Dropdown from '../components/Dropdown.js';
 
 export default {
     components: {
         Spinner,
+        Dropdown,
     },
     data: () => ({
         playerBoard: [],
@@ -46,13 +48,12 @@ export default {
                             @click="setBoard('creators')"
                         >Creators</button>
                     </div>
-                    <label class="lb-view">
-                        <span class="visually-hidden">Show</span>
-                        <select :value="view" @change="setView($event.target.value)">
-                            <option value="individual">{{ board === 'players' ? 'Individual players' : 'Individual creators' }}</option>
-                            <option value="countries">Countries</option>
-                        </select>
-                    </label>
+                    <Dropdown
+                        :model-value="view"
+                        @update:model-value="setView"
+                        :options="viewOptions"
+                        label="Show"
+                    />
                 </div>
 
                 <!-- Ranking -->
@@ -222,6 +223,12 @@ export default {
         </main>
     `,
     computed: {
+        viewOptions() {
+            return [
+                { value: 'individual', label: this.board === 'players' ? 'Individual players' : 'Individual creators' },
+                { value: 'countries', label: 'Countries' },
+            ];
+        },
         rows() {
             if (this.board === 'players') {
                 return this.view === 'countries' ? this.countryBoard : this.playerBoard;

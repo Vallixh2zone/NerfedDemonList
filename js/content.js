@@ -129,6 +129,21 @@ function getCountry(players, name) {
     return key ? players[key] : null;
 }
 
+/**
+ * Set of "levelpath:creatorname" pairs that don't count on the creator leaderboard.
+ * Empty if the backend isn't available.
+ */
+export async function fetchCreatorExclusions() {
+    try {
+        const res = await fetch('/api/creator-exclusions');
+        if (!res.ok) return new Set();
+        const { excluded } = await res.json();
+        return new Set((excluded || []).map((e) => `${e.level}:${String(e.creator).toLowerCase()}`));
+    } catch {
+        return new Set();
+    }
+}
+
 export async function fetchLeaderboard() {
     const list = await fetchList();
     const players = await fetchPlayers();
@@ -252,6 +267,8 @@ export async function fetchLeaderboard() {
     // ---------- Creators ----------
     // Goes by each level's creator list (not the publisher). A level with no creators
     // listed shows its publisher as "Creator" on the List page, so it counts for them.
+    // Mods can take a creator off the leaderboard for a specific level (Review → Creators).
+    const excluded = await fetchCreatorExclusions();
     const creatorMap = {};
     list.forEach(([level, err], rank) => {
         if (err) return;
@@ -261,6 +278,7 @@ export async function fetchLeaderboard() {
             const name = String(rawName || '').trim();
             if (!name || seen.has(name.toLowerCase())) return;
             seen.add(name.toLowerCase());
+            if (excluded.has(`${level.path}:${name.toLowerCase()}`)) return;
             // Same person even if their name is capitalised differently on another level.
             const key = Object.keys(creatorMap).find((u) => u.toLowerCase() === name.toLowerCase()) || name;
             creatorMap[key] ??= [];

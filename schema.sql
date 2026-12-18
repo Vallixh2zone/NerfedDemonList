@@ -56,3 +56,12 @@ CREATE TABLE IF NOT EXISTS submissions (
 );
 CREATE INDEX IF NOT EXISTS idx_submissions_status ON submissions(status);
 CREATE INDEX IF NOT EXISTS idx_submissions_user ON submissions(user_id);
+
+-- Creators a mod has taken off the creator leaderboard for a specific level.
+CREATE TABLE IF NOT EXISTS creator_exclusions (
+    level         TEXT    NOT NULL,              -- level file name, e.g. "nerfedkot"
+    creator_lower TEXT    NOT NULL,              -- creator name as listed on the level, lower case
+    excluded_by   INTEGER,                       -- mod's user id
+    excluded_at   INTEGER,
+    PRIMARY KEY (level, creator_lower)
+);

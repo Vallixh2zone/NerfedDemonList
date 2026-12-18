@@ -36,6 +36,10 @@
     grid-row: 2;
     grid-column: 1 / span 2;
     margin-top: 1.5rem;
+    /* Let the open dropdown menu show over the ranking below */
+    overflow: visible;
+    position: relative;
+    z-index: 5;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -45,51 +49,100 @@
     overflow: visible;
 }
 
-/* Individual / Countries dropdown */
-.page-leaderboard .lb-view {
+/* ---------- Dropdown (js/components/Dropdown.js) ---------- */
+
+.dropdown {
     position: relative;
     display: inline-flex;
 }
-.page-leaderboard .lb-view::after {
-    content: "";
-    position: absolute;
-    right: 1rem;
-    top: 50%;
-    width: 0.5rem;
-    height: 0.5rem;
-    border-right: 2px solid var(--muted);
-    border-bottom: 2px solid var(--muted);
-    transform: translateY(-70%) rotate(45deg);
-    pointer-events: none;
-}
-.page-leaderboard .lb-view select {
-    appearance: none;
-    -webkit-appearance: none;
-    font-size: 15px;
-    line-height: 20px;
-    font-weight: 600;
+.dropdown__button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.9rem;
     height: 2.9rem;
-    padding: 0 2.6rem 0 1.1rem;
+    padding: 0 1.1rem;
     border-radius: 999px;
     border: 1px solid var(--line);
     background: var(--surface);
     color: var(--ink);
+    font: inherit;
+    font-size: 15px;
+    line-height: 20px;
+    font-weight: 600;
     cursor: pointer;
     -webkit-backdrop-filter: blur(10px);
     backdrop-filter: blur(10px);
     transition: border-color var(--fast) var(--ease), box-shadow var(--fast) var(--ease);
 }
-.page-leaderboard .lb-view select:hover {
+.dropdown__button:hover,
+.dropdown__button[aria-expanded="true"] {
     border-color: var(--accent);
 }
-.page-leaderboard .lb-view select:focus-visible {
-    outline: none;
-    border-color: var(--accent);
+.dropdown__button[aria-expanded="true"] {
     box-shadow: 0 0 0 3px var(--accent-soft);
 }
-.page-leaderboard .lb-view select option {
+.dropdown__chevron {
+    width: 0.5rem;
+    height: 0.5rem;
+    border-right: 2px solid var(--muted);
+    border-bottom: 2px solid var(--muted);
+    transform: translateY(-2px) rotate(45deg);
+    transition: transform var(--med) var(--ease);
+}
+.dropdown__chevron.open {
+    transform: translateY(2px) rotate(-135deg);
+}
+.dropdown__menu {
+    position: absolute;
+    z-index: 30;
+    top: calc(100% + 0.5rem);
+    left: 0;
+    min-width: 100%;
+    padding: 0.4rem;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--line);
     background: var(--surface-solid);
+    box-shadow: var(--shadow-strong);
+    outline: none;
+}
+.dropdown__option {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.25rem;
+    padding: 0.6rem 0.75rem;
+    border-radius: var(--radius-sm);
+    font-size: 15px;
+    line-height: 20px;
+    font-weight: 500;
+    white-space: nowrap;
+    cursor: pointer;
     color: var(--ink);
+    transition: background-color var(--fast) var(--ease), color var(--fast) var(--ease);
+}
+.dropdown__option.active {
+    background: var(--surface-2);
+}
+.dropdown__option.selected {
+    color: var(--accent);
+    font-weight: 700;
+}
+/* Tick next to the chosen option */
+.dropdown__check {
+    width: 0.35rem;
+    height: 0.7rem;
+    border-right: 2px solid var(--accent);
+    border-bottom: 2px solid var(--accent);
+    transform: translateY(-2px) rotate(45deg);
+}
+.dropdown-enter-active,
+.dropdown-leave-active {
+    transition: opacity 150ms var(--ease), transform 200ms var(--ease);
+}
+.dropdown-enter-from,
+.dropdown-leave-to {
+    opacity: 0;
+    transform: translateY(-6px);
 }
 
 .visually-hidden {
