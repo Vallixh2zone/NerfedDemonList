@@ -138,7 +138,13 @@ export async function fetchLeaderboard() {
     const errs = [];
 
     if (!list) {
-        return [[], [], ['Failed to load list']];
+        return {
+            playerBoard: [],
+            countryBoard: [],
+            creatorBoard: [],
+            creatorCountryBoard: [],
+            errs: ['Failed to load list'],
+        };
     }
 
     list.forEach(([level, err], rank) => {
@@ -243,5 +249,63 @@ export async function fetchLeaderboard() {
         }))
         .sort((a, b) => b.total - a.total);
 
-    return [playerBoard, countryBoard, errs];
+    // ---------- Creators ----------
+    // Goes by each level's creator list (not the publisher). A level with no creators
+    // listed shows its publisher as "Creator" on the List page, so it counts for them.
+    const creatorMap = {};
+    list.forEach(([level, err], rank) => {
+        if (err) return;
+        const names = level.creators && level.creators.length ? level.creators : [level.author];
+        const seen = new Set();
+        names.forEach((rawName) => {
+            const name = String(rawName || '').trim();
+            if (!name || seen.has(name.toLowerCase())) return;
+            seen.add(name.toLowerCase());
+            // Same person even if their name is capitalised differently on another level.
+            const key = Object.keys(creatorMap).find((u) => u.toLowerCase() === name.toLowerCase()) || name;
+            creatorMap[key] ??= [];
+            creatorMap[key].push({
+                rank: rank + 1,
+                level: level.name,
+                path: level.path,
+                with: names.filter((n) => String(n).toLowerCase() !== name.toLowerCase()),
+            });
+        });
+    });
+
+    const creatorBoard = Object.entries(creatorMap)
+        .map(([user, levels]) => ({
+            user,
+            country: getCountry(players, user),
+            avatar: profiles[user.toLowerCase()]?.avatar || null,
+            total: levels.length,
+            bestRank: Math.min(...levels.map((l) => l.rank)),
+            levels: levels.sort((a, b) => a.rank - b.rank),
+        }))
+        // Most levels first; ties go to whoever made the higher-ranked level.
+        .sort((a, b) => b.total - a.total || a.bestRank - b.bestRank || a.user.localeCompare(b.user));
+
+    // Creator countries: each level counts once per country, even if two creators share it.
+    const creatorCountryMap = {};
+    creatorBoard.forEach((c) => {
+        if (!c.country) return;
+        const entry = (creatorCountryMap[c.country] ??= {
+            country: c.country,
+            levels: new Map(),
+            creators: [],
+        });
+        entry.creators.push({ user: c.user, total: c.total });
+        c.levels.forEach((l) => entry.levels.set(l.path, l));
+    });
+    const creatorCountryBoard = Object.values(creatorCountryMap)
+        .map((c) => ({
+            country: c.country,
+            total: c.levels.size,
+            creatorCount: c.creators.length,
+            creators: c.creators.sort((a, b) => b.total - a.total),
+            levels: [...c.levels.values()].sort((a, b) => a.rank - b.rank),
+        }))
+        .sort((a, b) => b.total - a.total || b.creatorCount - a.creatorCount);
+
+    return { playerBoard, countryBoard, creatorBoard, creatorCountryBoard, errs };
 }
