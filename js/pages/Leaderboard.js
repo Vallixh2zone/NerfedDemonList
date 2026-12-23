@@ -75,7 +75,7 @@ export default {
                                     <p class="type-label-lg">{{ localize(row.total) }}</p>
                                 </td>
                                 <td class="user" :class="{ active: selected === i }">
-                                    <button @click="selected = i">
+                                    <button @click="select(i)">
                                         <span class="type-label-lg user-with-flag">
                                             <img
                                                 v-if="row.country"
@@ -116,6 +116,7 @@ export default {
                                 Also made {{ plural(creatorFor(entry.user).entry.total, 'level') }} ·
                                 <button @click="goTo('creators', entry.user)">#{{ creatorFor(entry.user).rank }} creator</button>
                             </p>
+                            <router-link class="btn lb-stats" :to="{ name: 'player', params: { name: entry.user } }">View stats</router-link>
 
                             <template v-for="group in playerGroups" :key="group.key">
                                 <template v-if="entry[group.key].length">
@@ -149,6 +150,7 @@ export default {
                                 Also a player with {{ localize(playerFor(entry.user).entry.total) }} points ·
                                 <button @click="goTo('players', entry.user)">#{{ playerFor(entry.user).rank }} player</button>
                             </p>
+                            <router-link class="btn lb-stats" :to="{ name: 'player', params: { name: entry.user } }">View stats</router-link>
 
                             <h2>Levels made ({{ entry.levels.length }})</h2>
                             <table class="table">
@@ -267,6 +269,14 @@ export default {
         const q = this.$route.query;
         if (q.board === 'creators') this.board = 'creators';
         if (q.view === 'countries') this.view = 'countries';
+        // Coming back from someone's stats page: select them again.
+        if (q.who) {
+            const i = this.rows.findIndex((r) => (r.user || r.country) === q.who);
+            if (i > 0) {
+                this.selected = i;
+                this.showSelected('auto');
+            }
+        }
         this.loading = false;
     },
     methods: {
@@ -275,6 +285,15 @@ export default {
         countryName,
         plural(n, word) {
             return `${localize(n)} ${n === 1 ? word : word + 's'}`;
+        },
+        select(i) {
+            this.selected = i;
+            this.syncUrl();
+        },
+        showSelected(behavior) {
+            this.$nextTick(() => {
+                document.querySelector('.page-leaderboard .board .user.active')?.scrollIntoView({ block: 'center', behavior });
+            });
         },
         setBoard(board) {
             this.board = board;
@@ -290,6 +309,7 @@ export default {
             const query = {};
             if (this.board === 'creators') query.board = 'creators';
             if (this.view === 'countries') query.view = 'countries';
+            if (this.selected > 0) query.who = this.entry.user || this.entry.country;
             this.$router.replace({ query });
         },
         playerFor(name) {
@@ -308,9 +328,7 @@ export default {
             this.view = 'individual';
             this.selected = index;
             this.syncUrl();
-            this.$nextTick(() => {
-                document.querySelector('.page-leaderboard .board .user.active')?.scrollIntoView({ block: 'center', behavior: 'smooth' });
-            });
+            this.showSelected('smooth');
         },
     },
 };

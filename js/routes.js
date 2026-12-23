@@ -7,6 +7,7 @@ import Login from './pages/Login.js';
 import Submit from './pages/Submit.js';
 import Review from './pages/Review.js';
 import Account from './pages/Account.js';
+import Player from './pages/Player.js';
 
 export default [
     { path: '/', component: Home },
@@ -18,4 +19,5 @@ export default [
     { path: '/submit', component: Submit },
     { path: '/review', component: Review },
     { path: '/account', component: Account },
+    { path: '/player/:name', name: 'player', component: Player },
 ];

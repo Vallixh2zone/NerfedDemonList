@@ -44,7 +44,7 @@ export default {
 
                 <section v-else-if="!session.user.nameVerified" class="account-card">
                     <h1>Waiting for a mod</h1>
-                    <p><strong>{{ session.user.name }}</strong> already has records on the list, so a mod needs to confirm this account is really you before you can submit. <template v-if="session.user.discordUsername">Ping a mod in the Discord with your Discord username (<strong>{{ session.user.discordUsername }}</strong>).</template><template v-else>Ping a mod in the Discord and tell them your NDL username (<strong>{{ session.user.username }}</strong>). Linking your Discord on your <router-link to="/account">Account page</router-link> makes it easier for them to check.</template></p>
+                    <p><strong>{{ session.user.name }}</strong> already has records on the list, so a mod needs to confirm this account is really you before you can submit. <template v-if="session.user.discordUsername">Ping a mod in the Discord with your Discord username (<strong>{{ session.user.discordUsername }}</strong>).</template><template v-else>Ping a mod in the Discord and tell them your NDL username (<strong>{{ session.user.username }}</strong>). Linking your Discord on your <router-link to="/account?tab=settings">Account page</router-link> makes it easier for them to check.</template></p>
                 </section>
 
                 <template v-else>
@@ -52,7 +52,7 @@ export default {
                         <h1>Submit a record</h1>
                         <p class="type-label-md">Submitting as <strong>{{ session.user.name }}</strong>
                             <button v-if="!submissions.length" class="account-link" @click="startEditName">change</button>
-                            <router-link v-else to="/account" class="account-link">change</router-link>
+                            <router-link v-else to="/account?tab=settings" class="account-link">change</router-link>
                         </p>
                         <p>Read the <a href="https://docs.google.com/document/d/16sG5_3IPdKDBRqeqcuYFX7lBhiN81raWazqgq6hNphU/edit?usp=sharing" target="_blank" rel="noopener">submission requirements</a> first.</p>
 

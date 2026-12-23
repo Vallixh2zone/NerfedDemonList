@@ -3,6 +3,7 @@ import { session, api, login, logout, loadSession, linkDiscord } from '../auth.j
 import { flagUrl } from '../util.js';
 import { COUNTRY_CODES } from '../countries.js';
 import Spinner from '../components/Spinner.js';
+import PlayerStats from '../components/PlayerStats.js';
 
 // Official country list, sorted by name.
 function countryList() {
@@ -12,7 +13,7 @@ function countryList() {
 }
 
 export default {
-    components: { Spinner },
+    components: { Spinner, PlayerStats },
     template: `
         <main class="page-account" :class="{ dark: store.dark }">
             <div class="account-container">
@@ -21,10 +22,38 @@ export default {
                 <section v-else-if="!session.user" class="account-card">
                     <h1>Your account</h1>
                     <p>Log in to manage your profile.</p>
-                    <router-link class="account-btn" :to="{ path: '/login', query: { next: '/account' } }">Log in</router-link>
+                    <router-link class="account-btn" :to="{ path: '/login', query: { next: $route.fullPath } }">Log in</router-link>
                 </section>
 
                 <template v-else>
+                    <div class="tabs account-tabs" role="tablist">
+                        <button class="tab" role="tab" :aria-selected="tab === 'stats'" :class="{ selected: tab === 'stats' }" @click="setTab('stats')">Stats</button>
+                        <button class="tab" role="tab" :aria-selected="tab === 'settings'" :class="{ selected: tab === 'settings' }" @click="setTab('settings')">Settings</button>
+                    </div>
+
+                    <!-- Stats: the same thing everyone sees on your player page -->
+                    <template v-if="tab === 'stats'">
+                        <section v-if="!session.user.name" class="account-card">
+                            <h1>Your stats</h1>
+                            <p>Pick a player name first, and your stats will show up here.</p>
+                            <router-link class="account-btn" to="/submit">Choose a name</router-link>
+                        </section>
+                        <section v-else-if="!session.user.nameVerified" class="account-card">
+                            <h1>Your stats</h1>
+                            <p><strong>{{ session.user.name }}</strong> already has records on the list, so a mod needs to confirm this account is really you. Your stats will show up here after that.</p>
+                        </section>
+                        <PlayerStats
+                            v-else
+                            own
+                            :key="session.user.name"
+                            :name="session.user.name"
+                            :own-country="session.user.country"
+                            :own-avatar="session.user.showAvatar ? session.user.avatar : null"
+                        ></PlayerStats>
+                    </template>
+
+                    <!-- Settings: only ever your own -->
+                    <template v-else>
                     <section class="account-card account-profile">
                         <img v-if="session.user.avatar && session.user.showAvatar" class="account-avatar" :src="session.user.avatar" alt="" referrerpolicy="no-referrer" />
                         <div v-else class="account-avatar account-avatar--empty">{{ (session.user.name || '?')[0] }}</div>
@@ -80,7 +109,7 @@ export default {
                         <label class="account-check account-check--inline">
                             <input type="checkbox" :checked="session.user.showAvatar" :disabled="busy || !session.user.avatar"
                                 @change="saveSettings({ showAvatar: $event.target.checked })" />
-                            <span>Show my Discord profile picture on the leaderboard</span>
+                            <span>Show my Discord profile picture on the leaderboard and my stats page</span>
                         </label>
                         <p class="type-label-md" v-if="!session.user.avatar">You don't have a Discord profile picture. Set one in Discord, then log out and back in here.</p>
                         <p class="type-label-md" v-else>Changed your Discord picture? Log out and back in to update it here.</p>
@@ -166,6 +195,7 @@ export default {
                             <button class="account-btn account-btn--ghost" :disabled="busy" @click="logoutAll">Log out on all devices</button>
                         </div>
                     </section>
+                    </template>
                 </template>
             </div>
         </main>
@@ -184,6 +214,11 @@ export default {
         err: '',
     }),
     computed: {
+        tab() {
+            // Coming back from linking Discord lands on Settings, where the message shows.
+            const q = this.$route.query;
+            return q.tab === 'settings' || q.linked || q.error ? 'settings' : 'stats';
+        },
         signedInAs() {
             const u = session.user;
             const parts = [];
@@ -215,6 +250,11 @@ export default {
         login,
         linkDiscord,
         flagUrl,
+        setTab(tab) {
+            this.saved = '';
+            this.err = '';
+            this.$router.replace({ query: tab === 'settings' ? { tab } : {} });
+        },
         openPassword() {
             this.pw = { username: session.user.username || '', current: '', next: '', confirm: '' };
             this.pwOpen = true;

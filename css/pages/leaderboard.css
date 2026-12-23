@@ -375,3 +375,8 @@
     line-height: 20px;
     color: var(--muted);
 }
+
+/* "View stats" on a player or creator */
+.page-leaderboard .player .lb-stats {
+    align-self: flex-start;
+}

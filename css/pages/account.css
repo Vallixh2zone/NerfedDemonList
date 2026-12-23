@@ -537,3 +537,115 @@
         grid-template-columns: 1fr;
     }
 }
+
+/* ---------- Stats (Account → Stats, and /player/Name) ---------- */
+
+.page-account .account-tabs {
+    align-self: flex-start;
+}
+.page-account .profile {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+}
+.page-account .profile-head {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1.25rem 1.5rem;
+}
+.page-account .profile-head__text {
+    flex: 1 1 12rem;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+}
+.page-account .profile-head h1 {
+    overflow-wrap: anywhere;
+}
+.page-account .profile-points {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+}
+.page-account .profile-points p::before,
+.page-account .profile-points p::after {
+    display: none;
+}
+.page-account .profile-points__number {
+    font-size: 40px;
+    line-height: 44px;
+    font-weight: 800;
+    letter-spacing: -1px;
+    color: var(--accent);
+}
+
+.page-account .profile-tiles {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+    gap: 0.75rem;
+    margin: 0;
+}
+.page-account .profile-tiles > div {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    padding: 1rem 1.25rem;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-md);
+}
+.page-account .profile-tiles__wide {
+    grid-column: 1 / -1;
+}
+.page-account .profile-tiles dd {
+    margin: 0;
+    font-size: 24px;
+    line-height: 30px;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+.page-account .profile-tiles dd a {
+    color: var(--ink);
+    font-weight: 700;
+}
+
+.page-account .profile-table {
+    width: 100%;
+    table-layout: auto;
+    border-collapse: collapse;
+}
+.page-account .profile-table tr + tr td {
+    border-top: 1px solid var(--line);
+}
+.page-account .profile-table td {
+    padding: 0.65rem 0.5rem;
+    vertical-align: middle;
+}
+.page-account .profile-table .rank {
+    width: 1%;
+    white-space: nowrap;
+    font-size: 15px;
+    color: var(--muted);
+}
+.page-account .profile-table .level a {
+    color: var(--ink);
+}
+.page-account .profile-table .level a:hover,
+.page-account .profile-tiles dd a:hover {
+    color: var(--accent);
+}
+.page-account .profile-table .level small {
+    display: block;
+    font-size: 14px;
+    line-height: 20px;
+    color: var(--muted);
+}
+.page-account .profile-table .score {
+    width: 1%;
+    white-space: nowrap;
+    text-align: end;
+    font-weight: 700;
+    color: var(--accent);
+}
