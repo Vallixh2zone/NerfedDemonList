@@ -5,6 +5,7 @@ import {
     error,
     getUser,
     json,
+    moveTags,
     publicUser,
     readJson,
 } from '../_lib/server.js';
@@ -52,6 +53,7 @@ export async function onRequestPost({ request, env }) {
     )
         .bind(name, name.toLowerCase(), verified, user.id)
         .run();
+    if (user.name_verified && verified) await moveTags(env, user.name, name);
 
     return json({ user: publicUser({ ...user, name, name_verified: verified, pending_name: null }) });
 }

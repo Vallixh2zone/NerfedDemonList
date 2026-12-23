@@ -1,6 +1,7 @@
 import { fetchLeaderboard, fetchProfiles } from '../content.js';
 import { localize, flagUrl, countryName } from '../util.js';
 import Spinner from './Spinner.js';
+import PlayerTags from './PlayerTags.js';
 
 // A player's public stats. Used by the player page (/player/Name) and the Stats tab
 // of the Account page. It only ever shows what's already public on the leaderboards.
@@ -9,7 +10,7 @@ import Spinner from './Spinner.js';
 // On your own account, pass own + your current country/picture so changes show right away.
 
 export default {
-    components: { Spinner },
+    components: { Spinner, PlayerTags },
     props: {
         name: { type: String, required: true },
         own: { type: Boolean, default: false },
@@ -39,6 +40,7 @@ export default {
                         <img class="flag" :src="flagUrl(country)" alt="" />
                         {{ countryName(country) }}
                     </p>
+                    <PlayerTags :tags="tags"></PlayerTags>
                 </div>
                 <div class="profile-points">
                     <p class="profile-points__number">{{ localize(player ? player.total : 0) }}</p>
@@ -123,6 +125,7 @@ export default {
         creatorRank: 0,
         countryBoard: [],
         profile: null,
+        tags: [],
     }),
     computed: {
         groups: () => [
@@ -169,6 +172,7 @@ export default {
         this.creatorRank = c + 1;
         this.countryBoard = boards.countryBoard;
         this.profile = profiles[key] || null;
+        this.tags = boards.playerTags[key] || [];
         this.errs = boards.errs;
         this.loading = false;
     },

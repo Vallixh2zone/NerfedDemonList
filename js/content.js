@@ -144,7 +144,30 @@ export async function fetchCreatorExclusions() {
     }
 }
 
+/**
+ * Tags mods have given to players:
+ * { tags: [{ id, name, color }], byPlayer: { "lowercase name": [tag, ...] } }
+ * Empty if the backend isn't available. Pass fresh = true to skip the browser's saved copy.
+ */
+export async function fetchTags(fresh = false) {
+    try {
+        const res = await fetch('/api/tags', fresh ? { cache: 'no-store' } : {});
+        if (!res.ok) return { tags: [], byPlayer: {} };
+        const { tags, players } = await res.json();
+        const byPlayer = {};
+        for (const tag of tags) {
+            for (const p of players) {
+                if (p.tag === tag.id) (byPlayer[p.player] ??= []).push(tag);
+            }
+        }
+        return { tags, byPlayer };
+    } catch {
+        return { tags: [], byPlayer: {} };
+    }
+}
+
 export async function fetchLeaderboard() {
+    const tagsPromise = fetchTags();
     const list = await fetchList();
     const players = await fetchPlayers();
     const profiles = await fetchProfiles();
@@ -158,6 +181,7 @@ export async function fetchLeaderboard() {
             countryBoard: [],
             creatorBoard: [],
             creatorCountryBoard: [],
+            playerTags: {},
             errs: ['Failed to load list'],
         };
     }
@@ -325,5 +349,8 @@ export async function fetchLeaderboard() {
         }))
         .sort((a, b) => b.total - a.total || b.creatorCount - a.creatorCount);
 
-    return { playerBoard, countryBoard, creatorBoard, creatorCountryBoard, errs };
+    // { "lowercase name": [{ id, name, color }] }
+    const playerTags = (await tagsPromise).byPlayer;
+
+    return { playerBoard, countryBoard, creatorBoard, creatorCountryBoard, playerTags, errs };
 }

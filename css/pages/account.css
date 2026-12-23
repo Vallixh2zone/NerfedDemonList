@@ -649,3 +649,154 @@
     font-weight: 700;
     color: var(--accent);
 }
+
+/* ---------- Your records (Submit page, and Account → Settings) ---------- */
+
+.page-account .my-records__list {
+    display: flex;
+    flex-direction: column;
+}
+.page-account .my-records__list li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.9rem 0;
+}
+.page-account .my-records__list li + li {
+    border-top: 1px solid var(--line);
+}
+.page-account .my-records__main {
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+    min-width: 0;
+}
+.page-account .my-records__level {
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+.page-account .my-records__level a {
+    color: var(--ink);
+}
+.page-account .my-records__level a:hover {
+    color: var(--accent);
+}
+.page-account .my-records__meta {
+    font-size: 14px;
+    line-height: 20px;
+    color: var(--muted);
+}
+.page-account .my-records__note {
+    font-size: 15px;
+    line-height: 22px;
+    overflow-wrap: anywhere;
+}
+.page-account .my-records .status {
+    flex: none;
+}
+
+/* ---------- Tags (leaderboard, stats pages, Mod panel) ---------- */
+
+.player-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+}
+.tag,
+.tag-color {
+    --tag: #1f7ae0;
+}
+.tag {
+    display: inline-block;
+    padding: 0.2rem 0.7rem;
+    border-radius: 999px;
+    border: 1px solid color-mix(in srgb, var(--tag) 45%, transparent);
+    background: color-mix(in srgb, var(--tag) 14%, transparent);
+    color: color-mix(in srgb, var(--tag) 62%, black);
+    font-family: inherit;
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+.dark .tag {
+    color: color-mix(in srgb, var(--tag) 55%, white);
+    background: color-mix(in srgb, var(--tag) 22%, transparent);
+}
+.tag--blue { --tag: #1f7ae0; }
+.tag--teal { --tag: #0d9aa5; }
+.tag--green { --tag: #14945a; }
+.tag--gold { --tag: #c79100; }
+.tag--orange { --tag: #dd6b1a; }
+.tag--red { --tag: #d23a4a; }
+.tag--pink { --tag: #d6429a; }
+.tag--purple { --tag: #7c4fe0; }
+.tag--grey { --tag: #6b7f99; }
+
+.page-account .mod-tabs {
+    flex-wrap: wrap;
+    border-radius: 1.6rem;
+}
+.page-account .tag-colors {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    border: none;
+    margin: 0;
+    padding: 0;
+}
+.page-account .tag-colors legend {
+    padding: 0;
+    margin-bottom: 0.75rem;
+    color: var(--muted);
+    font-weight: 600;
+}
+.page-account .tag-color {
+    flex: none;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 50%;
+    background: var(--tag);
+    cursor: pointer;
+    transition: box-shadow var(--fast) var(--ease);
+}
+.page-account .tag-color.selected {
+    box-shadow: 0 0 0 3px var(--surface-solid), 0 0 0 5px var(--tag);
+}
+.page-account .tag-color:has(:focus-visible) {
+    outline: 2px solid var(--accent);
+    outline-offset: 6px;
+}
+.page-account .tag-form__end {
+    align-items: center;
+}
+.page-account .tag-list li {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 0.7rem 0;
+    border-top: 1px solid var(--line);
+}
+.page-account .tag-list li .account-link {
+    margin-left: auto;
+}
+.page-account .creator-level__name a {
+    color: var(--ink);
+}
+.page-account .tag-toggle {
+    cursor: pointer;
+    transition: background-color var(--fast) var(--ease), border-color var(--fast) var(--ease),
+        color var(--fast) var(--ease);
+}
+.page-account .tag-toggle.off {
+    border-color: var(--line);
+    background: transparent;
+    color: var(--muted);
+}
+.page-account .tag-toggle.off:hover {
+    border-color: var(--tag);
+}
+.page-account .tag-toggle:disabled {
+    cursor: wait;
+}

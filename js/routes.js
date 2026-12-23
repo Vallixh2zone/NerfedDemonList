@@ -17,7 +17,8 @@ export default [
     { path: '/wheel', component: Wheel },
     { path: '/login', component: Login },
     { path: '/submit', component: Submit },
-    { path: '/review', component: Review },
+    { path: '/mod', component: Review },
+    { path: '/review', redirect: '/mod' }, // old address
     { path: '/account', component: Account },
     { path: '/player/:name', name: 'player', component: Player },
 ];

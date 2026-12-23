@@ -19,7 +19,7 @@ export async function onRequestGet({ request, env }) {
     if (!user) return error('Not logged in', 401);
     const { results } = await env.DB.prepare(
         `SELECT id, level, percent, link, hz, mobile, status, reason, created_at, reviewed_at
-         FROM submissions WHERE user_id = ? ORDER BY created_at DESC LIMIT 100`,
+         FROM submissions WHERE user_id = ? ORDER BY created_at DESC LIMIT 500`,
     )
         .bind(user.id)
         .all();

@@ -2,17 +2,20 @@ import { fetchLeaderboard } from '../content.js';
 import { localize, flagUrl, countryName } from '../util.js';
 import Spinner from '../components/Spinner.js';
 import Dropdown from '../components/Dropdown.js';
+import PlayerTags from '../components/PlayerTags.js';
 
 export default {
     components: {
         Spinner,
         Dropdown,
+        PlayerTags,
     },
     data: () => ({
         playerBoard: [],
         countryBoard: [],
         creatorBoard: [],
         creatorCountryBoard: [],
+        playerTags: {},
         loading: true,
         board: 'players', // 'players' or 'creators'
         view: 'individual', // 'individual' or 'countries'
@@ -111,6 +114,7 @@ export default {
                                 <img v-if="entry.country" class="flag flag-lg" :src="flagUrl(entry.country)" :alt="entry.country" />
                                 #{{ selected + 1 }} {{ entry.user }}
                             </h1>
+                            <PlayerTags :tags="playerTags[entry.user.toLowerCase()]"></PlayerTags>
                             <p class="player-total">{{ localize(entry.total) }} <span>points</span></p>
                             <p v-if="creatorFor(entry.user)" class="lb-crosslink">
                                 Also made {{ plural(creatorFor(entry.user).entry.total, 'level') }} ·
@@ -145,6 +149,7 @@ export default {
                                 <img v-if="entry.country" class="flag flag-lg" :src="flagUrl(entry.country)" :alt="entry.country" />
                                 #{{ selected + 1 }} {{ entry.user }}
                             </h1>
+                            <PlayerTags :tags="playerTags[entry.user.toLowerCase()]"></PlayerTags>
                             <p class="player-total">{{ entry.total }} <span>{{ entry.total === 1 ? 'level' : 'levels' }} made</span></p>
                             <p v-if="playerFor(entry.user)" class="lb-crosslink">
                                 Also a player with {{ localize(playerFor(entry.user).entry.total) }} points ·
@@ -263,6 +268,7 @@ export default {
         this.countryBoard = boards.countryBoard;
         this.creatorBoard = boards.creatorBoard;
         this.creatorCountryBoard = boards.creatorCountryBoard;
+        this.playerTags = boards.playerTags;
         this.err = boards.errs;
 
         // Links like /leaderboard?board=creators&view=countries open that view.

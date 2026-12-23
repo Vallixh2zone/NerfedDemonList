@@ -65,3 +65,19 @@ CREATE TABLE IF NOT EXISTS creator_exclusions (
     excluded_at   INTEGER,
     PRIMARY KEY (level, creator_lower)
 );
+
+-- Tags mods can give to players (Mod panel → Tags).
+CREATE TABLE IF NOT EXISTS tags (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    name       TEXT    NOT NULL,
+    name_lower TEXT    NOT NULL UNIQUE,
+    color      TEXT    NOT NULL,                 -- one of the colours in functions/api/review/tags.js
+    created_at INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS player_tags (
+    player_lower TEXT    NOT NULL,               -- player's list name, lower case (no account needed)
+    tag_id       INTEGER NOT NULL,
+    added_by     INTEGER,                        -- mod's user id
+    added_at     INTEGER,
+    PRIMARY KEY (player_lower, tag_id)
+);

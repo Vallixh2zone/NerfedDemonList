@@ -4,6 +4,7 @@ import { flagUrl } from '../util.js';
 import { COUNTRY_CODES } from '../countries.js';
 import Spinner from '../components/Spinner.js';
 import PlayerStats from '../components/PlayerStats.js';
+import MyRecords from '../components/MyRecords.js';
 
 // Official country list, sorted by name.
 function countryList() {
@@ -13,7 +14,7 @@ function countryList() {
 }
 
 export default {
-    components: { Spinner, PlayerStats },
+    components: { Spinner, PlayerStats, MyRecords },
     template: `
         <main class="page-account" :class="{ dark: store.dark }">
             <div class="account-container">
@@ -68,6 +69,8 @@ export default {
 
                     <p class="account-ok" v-if="saved">{{ saved }}</p>
                     <p class="account-error" v-if="err">{{ err }}</p>
+
+                    <MyRecords></MyRecords>
 
                     <!-- Name -->
                     <section class="account-card">

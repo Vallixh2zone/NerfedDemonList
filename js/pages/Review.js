@@ -1,5 +1,6 @@
+// The Mod panel (/mod). Every action is checked again on the server, so hiding it here is only for looks.
 import { store } from '../main.js';
-import { fetchList, fetchCreatorExclusions } from '../content.js';
+import { fetchList, fetchCreatorExclusions, fetchLeaderboard, fetchProfiles, fetchTags } from '../content.js';
 import { session, api } from '../auth.js';
 import { getYoutubeIdFromUrl } from '../util.js';
 import Spinner from '../components/Spinner.js';
@@ -23,15 +24,17 @@ export default {
                 <Spinner v-if="!session.loaded || (loading && session.user && session.user.staff)"></Spinner>
                 <section v-else-if="!session.user || !session.user.staff" class="account-card">
                     <h1>Mods only</h1>
-                    <p>Log in with a mod's Discord account to review records.</p>
+                    <p>Log in with a mod's Discord account to open the mod panel.</p>
                 </section>
                 <template v-else>
+                    <h1>Mod panel</h1>
                     <p class="account-error" v-if="error">{{ error }}</p>
-                    <div class="tabs">
+                    <div class="tabs mod-tabs">
                         <button class="tab type-label-lg" :class="{ selected: tab === 'pending' }" @click="tab = 'pending'">Pending ({{ pending.length }})</button>
                         <button class="tab type-label-lg" :class="{ selected: tab === 'claims' }" @click="tab = 'claims'">Names ({{ claims.length + renames.length }})</button>
                         <button class="tab type-label-lg" :class="{ selected: tab === 'recent' }" @click="tab = 'recent'">Recently reviewed</button>
                         <button class="tab type-label-lg" :class="{ selected: tab === 'creators' }" @click="tab = 'creators'">Creators</button>
+                        <button class="tab type-label-lg" :class="{ selected: tab === 'tags' }" @click="tab = 'tags'">Tags</button>
                     </div>
 
                     <template v-if="tab === 'pending'">
@@ -124,6 +127,73 @@ export default {
                         </section>
                     </template>
 
+                    <template v-if="tab === 'tags'">
+                        <section class="account-card">
+                            <h2>Tags</h2>
+                            <p>Tags show on a player's stats page and on the leaderboard, within a minute.</p>
+                            <form class="account-form tag-form" @submit.prevent="createTag">
+                                <div class="account-row">
+                                    <label>
+                                        <span class="type-label-md">New tag</span>
+                                        <input v-model="newTag.name" maxlength="24" required placeholder="e.g. Veteran" />
+                                    </label>
+                                    <fieldset class="tag-colors">
+                                        <legend class="type-label-md">Color</legend>
+                                        <label v-for="c in tagColors" :key="c" class="tag-color" :class="['tag--' + c, { selected: newTag.color === c }]" :title="c">
+                                            <input type="radio" name="tag-color" class="visually-hidden" :value="c" v-model="newTag.color" :aria-label="c" />
+                                        </label>
+                                    </fieldset>
+                                </div>
+                                <div class="account-row tag-form__end">
+                                    <button class="account-btn" :disabled="busy">Create tag</button>
+                                    <span v-if="newTag.name.trim()" class="tag" :class="'tag--' + newTag.color">{{ newTag.name }}</span>
+                                </div>
+                            </form>
+                            <ul v-if="tags.length" class="tag-list">
+                                <li v-for="t in tags" :key="t.id">
+                                    <span class="tag" :class="'tag--' + t.color">{{ t.name }}</span>
+                                    <span class="muted">{{ tagCount(t) }} {{ tagCount(t) === 1 ? 'player' : 'players' }}</span>
+                                    <button class="account-link" :disabled="busy" @click="deleteTag(t)">Delete</button>
+                                </li>
+                            </ul>
+                        </section>
+
+                        <section class="account-card">
+                            <h2>Players</h2>
+                            <p v-if="!tags.length">Create a tag first, then you can give it to players here.</p>
+                            <template v-else>
+                                <p>Click a tag to give it to a player. Click it again to take it off.</p>
+                                <div class="account-row creator-filters">
+                                    <label>
+                                        <span class="type-label-md">Find a player</span>
+                                        <input v-model="tagSearch" type="search" placeholder="e.g. Cesium" />
+                                    </label>
+                                    <label class="account-check account-check--inline">
+                                        <input type="checkbox" v-model="onlyTagged" />
+                                        <span>Only players with tags</span>
+                                    </label>
+                                </div>
+                                <ul class="creator-levels">
+                                    <li v-for="p in taggablePlayers" :key="p" class="creator-level">
+                                        <p class="creator-level__name"><router-link :to="{ name: 'player', params: { name: p } }">{{ p }}</router-link></p>
+                                        <div class="creator-level__chips">
+                                            <button
+                                                v-for="t in tags"
+                                                :key="t.id"
+                                                class="tag tag-toggle"
+                                                :class="['tag--' + t.color, { off: !hasTag(p, t) }]"
+                                                :aria-pressed="hasTag(p, t)"
+                                                :disabled="tagBusy === p + ':' + t.id"
+                                                @click="toggleTag(p, t)"
+                                            >{{ hasTag(p, t) ? '✓' : '+' }} {{ t.name }}</button>
+                                        </div>
+                                    </li>
+                                    <li v-if="!taggablePlayers.length" class="muted">No players match.</li>
+                                </ul>
+                            </template>
+                        </section>
+                    </template>
+
                     <template v-if="tab === 'recent'">
                         <section class="account-card">
                             <table class="account-table">
@@ -161,6 +231,14 @@ export default {
         creatorSearch: '',
         onlyOff: false,
         creatorBusy: '',
+        tagColors: ['blue', 'teal', 'green', 'gold', 'orange', 'red', 'pink', 'purple', 'grey'],
+        tags: [],
+        tagged: new Set(), // "lowercase player:tag id" pairs
+        players: [], // every name on the leaderboards, plus every account
+        newTag: { name: '', color: 'blue' },
+        tagSearch: '',
+        onlyTagged: false,
+        tagBusy: '',
     }),
     computed: {
         creatorLevels() {
@@ -175,6 +253,12 @@ export default {
                 }))
                 .filter((l) => !q || l.name.toLowerCase().includes(q) || l.creators.some((c) => c.toLowerCase().includes(q)))
                 .filter((l) => !this.onlyOff || l.creators.some((c) => this.isOff(l.path, c)));
+        },
+        taggablePlayers() {
+            const q = this.tagSearch.trim().toLowerCase();
+            return this.players
+                .filter((p) => !q || p.toLowerCase().includes(q))
+                .filter((p) => !this.onlyTagged || this.tags.some((t) => this.hasTag(p, t)));
         },
         offCount() {
             return this.creatorsOff.size;
@@ -202,7 +286,12 @@ export default {
         async load() {
             this.loading = true;
             try {
-                const [data, list, off] = await Promise.all([api('/api/review'), fetchList(), fetchCreatorExclusions()]);
+                const [data, list, off] = await Promise.all([
+                    api('/api/review'),
+                    fetchList(),
+                    fetchCreatorExclusions(),
+                    this.loadTags(),
+                ]);
                 Object.assign(this, data);
                 this.creatorsOff = off;
                 const levels = {};
@@ -214,6 +303,85 @@ export default {
                 this.error = e.message;
             }
             this.loading = false;
+        },
+        async loadTags() {
+            const [{ tags, byPlayer }, boards, profiles] = await Promise.all([
+                fetchTags(true),
+                fetchLeaderboard(),
+                fetchProfiles(),
+            ]);
+            this.tags = tags;
+            const tagged = new Set();
+            for (const [player, list] of Object.entries(byPlayer)) {
+                for (const t of list) tagged.add(`${player}:${t.id}`);
+            }
+            this.tagged = tagged;
+
+            const names = {};
+            const all = [...boards.creatorBoard, ...boards.playerBoard].map((p) => p.user);
+            for (const n of [...all, ...Object.values(profiles).map((p) => p.name)]) names[n.toLowerCase()] = n;
+            // Someone with tags who isn't on the list any more still needs to show, so they can be taken off.
+            for (const n of Object.keys(byPlayer)) names[n] ??= n;
+            this.players = Object.values(names).sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' }));
+        },
+        hasTag(player, tag) {
+            return this.tagged.has(`${player.toLowerCase()}:${tag.id}`);
+        },
+        tagCount(tag) {
+            return [...this.tagged].filter((k) => k.endsWith(`:${tag.id}`)).length;
+        },
+        async createTag() {
+            this.busy = true;
+            this.error = '';
+            try {
+                const { tag } = await api('/api/review/tags', {
+                    method: 'POST',
+                    body: { action: 'create', name: this.newTag.name, color: this.newTag.color },
+                });
+                this.tags = [...this.tags, tag].sort((a, b) => a.name.localeCompare(b.name));
+                this.newTag.name = '';
+            } catch (e) {
+                this.error = e.message;
+            }
+            this.busy = false;
+        },
+        async deleteTag(tag) {
+            const n = this.tagCount(tag);
+            const who = n ? ` It will be taken off ${n} ${n === 1 ? 'player' : 'players'}.` : '';
+            if (!window.confirm(`Delete the tag "${tag.name}"?${who}`)) return;
+            this.busy = true;
+            this.error = '';
+            try {
+                await api('/api/review/tags', { method: 'POST', body: { action: 'delete', tag: tag.id } });
+                this.tags = this.tags.filter((t) => t.id !== tag.id);
+                this.tagged = new Set([...this.tagged].filter((k) => !k.endsWith(`:${tag.id}`)));
+            } catch (e) {
+                this.error = e.message;
+            }
+            this.busy = false;
+        },
+        async toggleTag(player, tag) {
+            const key = `${player.toLowerCase()}:${tag.id}`;
+            const adding = !this.tagged.has(key);
+            // Update straight away, undo if the server says no.
+            const set = (on) => {
+                const next = new Set(this.tagged);
+                on ? next.add(key) : next.delete(key);
+                this.tagged = next;
+            };
+            set(adding);
+            this.tagBusy = `${player}:${tag.id}`;
+            this.error = '';
+            try {
+                await api('/api/review/tags', {
+                    method: 'POST',
+                    body: { action: adding ? 'add' : 'remove', tag: tag.id, player },
+                });
+            } catch (e) {
+                set(!adding);
+                this.error = e.message;
+            }
+            this.tagBusy = '';
         },
         isOff(path, creator) {
             return this.creatorsOff.has(`${path}:${String(creator).toLowerCase()}`);

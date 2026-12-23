@@ -2,9 +2,10 @@ import { store } from '../main.js';
 import { fetchList } from '../content.js';
 import { session, api, login } from '../auth.js';
 import Spinner from '../components/Spinner.js';
+import MyRecords from '../components/MyRecords.js';
 
 export default {
-    components: { Spinner },
+    components: { Spinner, MyRecords },
     template: `
         <main class="page-account" :class="{ dark: store.dark }">
             <div class="account-container">
@@ -51,7 +52,7 @@ export default {
                     <section class="account-card">
                         <h1>Submit a record</h1>
                         <p class="type-label-md">Submitting as <strong>{{ session.user.name }}</strong>
-                            <button v-if="!submissions.length" class="account-link" @click="startEditName">change</button>
+                            <button v-if="!recordCount" class="account-link" @click="startEditName">change</button>
                             <router-link v-else to="/account?tab=settings" class="account-link">change</router-link>
                         </p>
                         <p>Read the <a href="https://docs.google.com/document/d/16sG5_3IPdKDBRqeqcuYFX7lBhiN81raWazqgq6hNphU/edit?usp=sharing" target="_blank" rel="noopener">submission requirements</a> first.</p>
@@ -96,18 +97,7 @@ export default {
                         </form>
                     </section>
 
-                    <section class="account-card" v-if="submissions.length">
-                        <h2>Your submissions</h2>
-                        <table class="account-table">
-                            <tr><th>Level</th><th>%</th><th>Status</th><th>Mod note</th></tr>
-                            <tr v-for="s in submissions" :key="s.id">
-                                <td><a :href="s.link" target="_blank" rel="noopener">{{ levelName(s.level) }}</a></td>
-                                <td>{{ s.percent }}%</td>
-                                <td><span class="status" :class="'status--' + s.status">{{ s.status }}</span></td>
-                                <td>{{ s.reason || '' }}</td>
-                            </tr>
-                        </table>
-                    </section>
+                    <MyRecords ref="records" @loaded="recordCount = $event"></MyRecords>
                 </template>
             </div>
         </main>
@@ -116,7 +106,7 @@ export default {
         store,
         session,
         levels: [],
-        submissions: [],
+        recordCount: 0,
         nameInput: '',
         nameError: '',
         editingName: false,
@@ -136,7 +126,6 @@ export default {
     watch: {
         'session.user': {
             handler(user) {
-                if (user && user.name && user.nameVerified) this.loadSubmissions();
                 // New username accounts: suggest their username as their player name.
                 if (user && !user.name && !this.nameInput) this.nameInput = user.username || '';
             },
@@ -156,9 +145,6 @@ export default {
     },
     methods: {
         login,
-        levelName(path) {
-            return this.levels.find((l) => l.path === path)?.name || path;
-        },
         startEditName() {
             this.nameInput = session.user.name;
             this.editingName = true;
@@ -175,11 +161,6 @@ export default {
             }
             this.busy = false;
         },
-        async loadSubmissions() {
-            try {
-                this.submissions = (await api('/api/submissions')).submissions;
-            } catch {}
-        },
         async submit() {
             this.busy = true;
             this.submitError = '';
@@ -188,7 +169,7 @@ export default {
                 await api('/api/submissions', { method: 'POST', body: this.form });
                 this.submitOk = true;
                 this.form = { ...this.form, level: '', link: '', rawFootage: '', notes: '' };
-                await this.loadSubmissions();
+                await this.$refs.records?.load();
             } catch (e) {
                 this.submitError = e.message;
             }

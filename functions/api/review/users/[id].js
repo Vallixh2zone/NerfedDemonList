@@ -3,6 +3,7 @@ import {
     error,
     getUser,
     json,
+    moveTags,
     now,
     readJson,
 } from '../../../_lib/server.js';
@@ -78,5 +79,9 @@ export async function onRequestPost({ request, env, params }) {
             return error('Unknown action');
     }
     await env.DB.batch(stmts);
+    // Only if the old name was confirmed as theirs, so nobody can walk off with someone else's tags.
+    if (body.action === 'approve-rename' && target.name_verified) {
+        await moveTags(env, target.name, target.pending_name);
+    }
     return json({ ok: true });
 }

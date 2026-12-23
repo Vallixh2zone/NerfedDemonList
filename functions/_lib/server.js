@@ -248,3 +248,17 @@ export function cleanCountry(value) {
     const code = String(value).toLowerCase();
     return COUNTRY_CODES.includes(code) ? code : null;
 }
+
+/** Tags belong to a player's list name, so take them along when that name changes. */
+export async function moveTags(env, oldName, newName) {
+    const from = String(oldName || '').toLowerCase();
+    const to = String(newName || '').toLowerCase();
+    if (!from || !to || from === to) return;
+    try {
+        await env.DB.prepare('UPDATE OR REPLACE player_tags SET player_lower = ? WHERE player_lower = ?')
+            .bind(to, from)
+            .run();
+    } catch (e) {
+        console.error('Could not move tags', e); // never block a name change over tags
+    }
+}
