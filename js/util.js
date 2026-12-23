@@ -48,3 +48,16 @@ export function countryName(code) {
         return code.toUpperCase();
     }
 }
+
+/** Turns "#1F7AE0", "1f7ae0" or "#17e" into "#1f7ae0". Returns null if it isn't a hex color. */
+export function cleanHex(text) {
+    let hex = String(text || '').trim().replace(/^#/, '').toLowerCase();
+    if (/^[0-9a-f]{3}$/.test(hex)) hex = [...hex].map((c) => c + c).join('');
+    return /^[0-9a-f]{6}$/.test(hex) ? `#${hex}` : null;
+}
+
+/** Look of a tag: a named color uses its css class, a hex color is set directly. */
+export function tagLook(color) {
+    const hex = String(color).startsWith('#') && cleanHex(color);
+    return hex ? { style: { '--tag': hex } } : { class: `tag--${color}` };
+}

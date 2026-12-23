@@ -1,6 +1,8 @@
 import { checkWriteRequest, cleanText, error, getUser, json, now, readJson } from '../../_lib/server.js';
 
 const COLORS = ['blue', 'teal', 'green', 'gold', 'orange', 'red', 'pink', 'purple', 'grey'];
+// A tag's color is one of the names above, or any hex code like #1f7ae0.
+const HEX = /^#[0-9a-f]{6}$/;
 const MAX_TAGS = 50;
 
 // POST /api/review/tags → mods only.
@@ -25,7 +27,8 @@ export async function onRequestPost({ request, env }) {
     if (body.action === 'create') {
         const name = cleanText(body.name, 100).replace(/\s+/g, ' ');
         if (!name || name.length > 24) return error('Tag names are 1–24 characters.');
-        if (!COLORS.includes(body.color)) return error('Pick a color for the tag.');
+        const color = String(body.color || '').toLowerCase();
+        if (!COLORS.includes(color) && !HEX.test(color)) return error('Pick a color, or enter a hex code like #1f7ae0.');
         const lower = name.toLowerCase();
         const taken = await env.DB.prepare('SELECT id FROM tags WHERE name_lower = ?').bind(lower).first();
         if (taken) return error('There is already a tag with that name.');
@@ -34,7 +37,7 @@ export async function onRequestPost({ request, env }) {
         const tag = await env.DB.prepare(
             'INSERT INTO tags (name, name_lower, color, created_at) VALUES (?, ?, ?, ?) RETURNING id, name, color',
         )
-            .bind(name, lower, body.color, now())
+            .bind(name, lower, color, now())
             .first();
         return json({ tag }, 201);
     }

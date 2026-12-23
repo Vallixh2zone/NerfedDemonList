@@ -2,7 +2,7 @@
 import { store } from '../main.js';
 import { fetchList, fetchCreatorExclusions, fetchLeaderboard, fetchProfiles, fetchTags } from '../content.js';
 import { session, api } from '../auth.js';
-import { getYoutubeIdFromUrl } from '../util.js';
+import { getYoutubeIdFromUrl, cleanHex, tagLook } from '../util.js';
 import Spinner from '../components/Spinner.js';
 
 function youtubeEmbed(link) {
@@ -140,18 +140,26 @@ export default {
                                     <fieldset class="tag-colors">
                                         <legend class="type-label-md">Color</legend>
                                         <label v-for="c in tagColors" :key="c" class="tag-color" :class="['tag--' + c, { selected: newTag.color === c }]" :title="c">
-                                            <input type="radio" name="tag-color" class="visually-hidden" :value="c" v-model="newTag.color" :aria-label="c" />
+                                            <input type="radio" name="tag-color" class="visually-hidden" :value="c" v-model="newTag.color" @change="hexText = ''" :aria-label="c" />
                                         </label>
                                     </fieldset>
+                                    <div class="tag-hex">
+                                        <label for="tag-hex" class="type-label-md">Custom</label>
+                                        <div class="tag-hex__row">
+                                            <input type="color" :value="pickerHex" @input="setHex($event.target.value)" :class="{ selected: isHex }" aria-label="Color picker" title="Open the color picker" />
+                                            <input id="tag-hex" type="text" v-model="hexText" @input="setHex(hexText, true)" maxlength="7" spellcheck="false" autocomplete="off" placeholder="#1f7ae0" />
+                                        </div>
+                                    </div>
                                 </div>
                                 <div class="account-row tag-form__end">
-                                    <button class="account-btn" :disabled="busy">Create tag</button>
-                                    <span v-if="newTag.name.trim()" class="tag" :class="'tag--' + newTag.color">{{ newTag.name }}</span>
+                                    <button class="account-btn" :disabled="busy || hexBad">Create tag</button>
+                                    <span v-if="newTag.name.trim()" class="tag" v-bind="tagLook(newTag.color)">{{ newTag.name }}</span>
+                                    <span v-if="hexBad" class="muted">Hex codes look like #1f7ae0.</span>
                                 </div>
                             </form>
                             <ul v-if="tags.length" class="tag-list">
                                 <li v-for="t in tags" :key="t.id">
-                                    <span class="tag" :class="'tag--' + t.color">{{ t.name }}</span>
+                                    <span class="tag" v-bind="tagLook(t.color)">{{ t.name }}</span>
                                     <span class="muted">{{ tagCount(t) }} {{ tagCount(t) === 1 ? 'player' : 'players' }}</span>
                                     <button class="account-link" :disabled="busy" @click="deleteTag(t)">Delete</button>
                                 </li>
@@ -181,7 +189,8 @@ export default {
                                                 v-for="t in tags"
                                                 :key="t.id"
                                                 class="tag tag-toggle"
-                                                :class="['tag--' + t.color, { off: !hasTag(p, t) }]"
+                                                v-bind="tagLook(t.color)"
+                                                :class="{ off: !hasTag(p, t) }"
                                                 :aria-pressed="hasTag(p, t)"
                                                 :disabled="tagBusy === p + ':' + t.id"
                                                 @click="toggleTag(p, t)"
@@ -236,6 +245,7 @@ export default {
         tagged: new Set(), // "lowercase player:tag id" pairs
         players: [], // every name on the leaderboards, plus every account
         newTag: { name: '', color: 'blue' },
+        hexText: '', // what's typed in the hex box
         tagSearch: '',
         onlyTagged: false,
         tagBusy: '',
@@ -253,6 +263,15 @@ export default {
                 }))
                 .filter((l) => !q || l.name.toLowerCase().includes(q) || l.creators.some((c) => c.toLowerCase().includes(q)))
                 .filter((l) => !this.onlyOff || l.creators.some((c) => this.isOff(l.path, c)));
+        },
+        isHex() {
+            return this.newTag.color.startsWith('#');
+        },
+        hexBad() {
+            return !!this.hexText && !cleanHex(this.hexText);
+        },
+        pickerHex() {
+            return this.isHex ? this.newTag.color : '#1f7ae0';
         },
         taggablePlayers() {
             const q = this.tagSearch.trim().toLowerCase();
@@ -323,6 +342,14 @@ export default {
             // Someone with tags who isn't on the list any more still needs to show, so they can be taken off.
             for (const n of Object.keys(byPlayer)) names[n] ??= n;
             this.players = Object.values(names).sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' }));
+        },
+        tagLook,
+        /** From the color picker, or typed in the box (then leave the text alone while they type). */
+        setHex(text, typing = false) {
+            const hex = cleanHex(text);
+            if (hex) this.newTag.color = hex;
+            else if (!text) this.newTag.color = 'blue';
+            if (!typing) this.hexText = hex;
         },
         hasTag(player, tag) {
             return this.tagged.has(`${player.toLowerCase()}:${tag.id}`);

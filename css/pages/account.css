@@ -800,3 +800,57 @@
 .page-account .tag-toggle:disabled {
     cursor: wait;
 }
+
+/* Custom tag colors: a picker and a hex box */
+.page-account .tag-hex {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+}
+.page-account .tag-hex > label {
+    display: block;
+    flex: none;
+    color: var(--muted);
+    font-weight: 600;
+}
+.page-account .tag-hex__row {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+}
+.page-account .tag-hex input[type="text"] {
+    width: 7.5rem;
+}
+.page-account .tag-hex input[type="color"] {
+    appearance: none;
+    -webkit-appearance: none;
+    flex: none;
+    width: 2.75rem;
+    height: 2.75rem;
+    padding: 0;
+    overflow: hidden;
+    cursor: pointer;
+}
+.page-account .tag-hex input[type="color"].selected {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-soft);
+}
+.page-account .tag-hex input[type="color"]::-webkit-color-swatch-wrapper {
+    padding: 0;
+}
+.page-account .tag-hex input[type="color"]::-webkit-color-swatch,
+.page-account .tag-hex input[type="color"]::-moz-color-swatch {
+    border: none;
+    border-radius: 0;
+}
+
+/* Keep the text readable whatever color a mod picks, even white or black */
+@supports (color: oklch(from red l c h)) {
+    .tag {
+        color: oklch(from var(--tag) min(l, 0.45) c h);
+        border-color: color-mix(in srgb, currentColor 45%, transparent);
+    }
+    .dark .tag {
+        color: oklch(from var(--tag) max(l, 0.78) c h);
+    }
+}
